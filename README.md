@@ -2,6 +2,8 @@
 
 Turn-based flick table football for two phones.
 
+Play: https://flick-fc-32fi.onrender.com
+
 - **Aim:** touch a player, pull back, let go. The line shows where the player and the ball will go, including the bounce off the first thing it hits.
 - **Turns:** flick up to 3 different players, then it's your friend's turn. You have 45 seconds for each flick online.
 - **Out of play:** kick-ins, corners and goal kicks go to whoever didn't touch the ball last.
