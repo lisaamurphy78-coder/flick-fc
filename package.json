@@ -1,0 +1,10 @@
+{
+  "name": "flick-fc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn-based flick table football for two phones.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "check": "node check.js 12 4 4 200" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
