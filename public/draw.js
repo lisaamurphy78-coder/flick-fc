@@ -49,7 +49,9 @@ function posts(e) { const y = e * S.L, w = Math.max(2, 1.15 * T(0, y)[2]), G = S
 const near = e => land ? 0 : e * sg < 0;
 function trail(pts, w, c, dash) { if (pts.length < 2) return; g.setLineDash(dash || []); line(pts.map(q => T(q[0], q[1], 0)), w, c); g.setLineDash([]); }
 /* aiming guide. a: result of Sim.preview, ghost: true when it is the other player's aim */
+function hoop(x, y, r, c, w, dash, fill) { const p = arc(x, y, r, 0, 6.2832); if (fill) poly(fill, p); g.setLineDash(dash || []); line(p, w, c); g.setLineDash([]); }
 function aim(a, ghost) {
+  if (!a.kick) { const e = a.ring; hoop(e[0], e[1], S.RING, e[2] ? '#f3ea3c' : 'rgba(255,255,255,.8)', 2.2, e[2] ? null : [6, 6], e[2] ? 'rgba(243,234,60,.16)' : null); }
   const u = F / D, red = !!a.foul, al = ghost ? .55 : 1; g.globalAlpha = al; trail(a.me, Math.max(2, .8 * u), red ? '#ff6a4d' : 'rgba(255,255,255,.85)', [2, 7]);
   if (a.ball.length) { const A1 = a.ball.filter(q => q[2] === 0), B1 = []; let L0 = 0; const rest = a.ball.filter(q => q[2] > 0); if (A1.length) rest.unshift(A1[A1.length - 1]); for (const q of rest) { const l = B1[B1.length - 1]; if (l) L0 += S.len(q[0] - l[0], q[1] - l[1]); B1.push(q); if (L0 > 46 || q[2] > 2) break; } trail(A1, Math.max(5, 2 * u), 'rgba(10,30,22,.5)'); trail(A1, Math.max(3, 1.15 * u), '#f3ea3c'); if (rest.length > 1) trail(B1, Math.max(2.5, .9 * u), '#f3ea3c', [1, 8]); const e = rest.length > 1 ? B1[B1.length - 1] : A1[A1.length - 1]; if (e) { const p = T(e[0], e[1], 0); g.strokeStyle = '#f3ea3c'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(p[0], p[1], S.B * p[2], S.B * p[2] * sa, 0, 0, 7); g.stroke(); } }
   if (red) { const p = T(a.foul[0], a.foul[1], 0), r = 3 * p[2]; for (const q of [-1, 1]) line([[p[0] - r, p[1] - r * q], [p[0] + r, p[1] + r * q]], 4, '#ff4a2a'); } g.globalAlpha = 1;
@@ -57,6 +59,8 @@ function aim(a, ghost) {
 /* o: {b, p[], g[2], kits[2], me, rings:{i:colour}, used, aim, pull, ghost, vel(i), bits} */
 function frame(dt, o, dp) {
   clk += dt; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.setTransform(dp, 0, 0, dp, 0, 0); for (const e of [-1, 1]) if (!near(e)) net(e);
+  for (const h of o.hoops || []) hoop(h.x, h.y, S.RING, h.on ? '#f3ea3c' : h.sel ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.2)', h.on || h.sel ? 2.4 : 1.2, h.on ? null : h.sel ? [6, 6] : null, h.on ? 'rgba(243,234,60,.13)' : null);
+  if (o.grab) { const [s, x, hot] = o.grab, y = -S.dir(s) * S.KY, u = F / D; line([T(-S.GW, y), T(S.GW, y)], 1.1 * u, 'rgba(243,234,60,.5)'); for (const q of [-1, 1]) { const m = q * (S.GW + 2.4), k = q * (S.GW + .2); line([T(k, y - 1.7), T(m, y), T(k, y + 1.7)], 2.6, '#f3ea3c'); } hoop(x, y, 5, '#f3ea3c', hot ? 3.4 : 2); }
   if (o.aim) aim(o.aim, o.ghost); if (o.pull) { const a = T(o.pull.x, o.pull.y, 0), v = o.pull, L1 = [a, [a[0] + v.dx, a[1] + v.dy]]; line(L1, 9, 'rgba(17,23,21,.35)'); line(L1, 5, v.p > .85 ? '#ff5a30' : '#f4f1e6'); g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(L1[1][0], L1[1][1], 7, 0, 7); g.fill(); }
   const bp = T(o.b.x, o.b.y, 0), hid = w => { const p = P(w[0], w[1], 0), dy = p[1] - bp[1]; return Math.abs(p[0] - bp[0]) < 4 * p[2] && dy > 0 && dy < 11 * p[2]; };
   const q = []; for (const e of [-1, 1]) if (!near(e)) q.push([uv(0, e * S.L)[1] + (land ? 60 : 0), () => posts(e)]);

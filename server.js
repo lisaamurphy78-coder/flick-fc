@@ -15,7 +15,8 @@ const view = (R, s, x) => ({ t: 'm', me: s, ps: R.ps.map(p => p && { n: p.n, kit
 const sync = (R, x) => { R.sig = R.ps.map(here).join(); R.ps.forEach((p, s) => p && send(p.ws, view(R, s, x))); };
 function act(R, by, i, vx, vy, late) {
   let st, t = 0; if (i < 0) st = S.pass(R.st).st; else { const r = S.flick(R.st, i, vx, vy); st = r.st; t = r.t; }
-  R.st = st; R.seq++; R.dl = now() + LIMIT + t * 1000 + 2500; R.ps.forEach(p => p && send(p.ws, { t: 'f', by, i, vx, vy, st, seq: R.seq, left: R.dl - now(), late: late ? 1 : 0 }));
+  const g = R.st.g; R.gt = now() + t * 1000;
+  R.st = st; R.seq++; R.dl = now() + LIMIT + t * 1000 + 2500; R.ps.forEach(p => p && send(p.ws, { t: 'f', by, i, vx, vy, g, st, seq: R.seq, left: R.dl - now(), late: late ? 1 : 0 }));
 }
 wss.on('connection', ws => {
   let R = null, s = -1, p = null; ws.on('error', () => {});
@@ -32,7 +33,8 @@ wss.on('connection', ws => {
     if (m.t === 'hi') { send(ws, { t: 'hi', seq: R.seq }); if (R.sig !== R.ps.map(here).join()) sync(R); return; }
     if (m.t === 'sync') return send(ws, view(R, s, { force: 1 }));
     if (!R.st) return;
-    if (m.t === 'aim' && R.st.turn === s && !R.st.over) { const v = [m.i, m.vx, m.vy]; if (v.every(Number.isFinite)) { const q = R.ps[1 - s]; if (q) send(q.ws, { t: 'aim', i: m.i | 0, vx: S.cl(m.vx, -200, 200), vy: S.cl(m.vy, -200, 200), seq: R.seq }); } return; }
+    if (m.t === 'aim' && R.st.turn === s && !R.st.over) { const q = R.ps[1 - s]; if (q && Number.isInteger(m.i)) send(q.ws, { t: 'aim', i: m.i, seq: R.seq }); return; } /* who is being lined up, never where the shot is going */
+    if (m.t === 'gk') { /* a player slides his own keeper: only while the ball is still, and no faster than a hand could */ if (R.st.over || !Number.isFinite(m.x) || m.seq !== R.seq || now() < (R.gt || 0)) return; const e = Math.min(1, (now() - (p.gk || 0)) / 1000), d = 8 + 60 * e, c = R.st.g[s]; p.gk = now(); R.st.g[s] = Math.round(S.cl(S.cl(m.x, c - d, c + d), -S.GR, S.GR) * 100) / 100; const q = R.ps[1 - s]; if (q) send(q.ws, { t: 'gk', s, x: R.st.g[s] }); return; }
     if (m.t === 'act') { const ok = m.seq === R.seq && R.st.turn === s && !R.st.over && (m.i === -1 || (Number.isInteger(m.i) && Number.isFinite(m.vx) && Number.isFinite(m.vy) && Math.abs(m.vx) <= 200 && Math.abs(m.vy) <= 200 && S.can(R.st, s, m.i))); if (!ok) return send(ws, view(R, s, { force: 1 })); return act(R, s, m.i, m.vx || 0, m.vy || 0); }
     if (m.t === 'again' && R.st.over && both(R)) { R.ko = 1 - R.st.ko; R.st = S.fresh(R.ko); R.seq++; R.dl = now() + LIMIT + 3000; sync(R, { fresh: 1 }); return; }
     if (m.t === 'bye') { const q = p; p = null; q.ws = null; ws.close(); if (!R.ps.some(x => x && x.ws) && !R.st) rooms.delete(R.k); else { if (!R.st) R.ps[s] = null; sync(R); } }
